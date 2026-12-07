@@ -38,10 +38,32 @@ def build_dataset(
     min_identity: float = 0.50,
     min_query_coverage: float = 0.70,
 ) -> int:
-    """Join demo protein alignments to ChEMBL activity records.
+    """Build an experimental protein–ligand activity dataset.
 
-    Every activity is retained separately, including missing values.
-    Returns the number of exported records.
+    Filter MMseqs2 alignment results by sequence identity and query
+    coverage, identify matching ChEMBL SINGLE PROTEIN targets using
+    UniProt accessions, and retrieve their experimental activities.
+
+    This function requires internet access to the ChEMBL API. It
+    preserves individual activity records and missing measurements;
+    it does not classify activities as inhibitors or non-inhibitors.
+
+    Parameters
+    ----------
+    alignment_path:
+        Path to the MMseqs2 alignment TSV. Target identifiers must
+        correspond to UniProt accessions.
+    output_path:
+        Destination CSV file. Parent directories are created.
+    min_identity:
+        Minimum sequence identity as a fraction from 0 to 1.
+    min_query_coverage:
+        Minimum query coverage as a fraction from 0 to 1.
+
+    Returns
+    -------
+    int
+        Number of experimental activity records exported.
     """
     hits = filter_alignments(
         load_alignments(alignment_path),

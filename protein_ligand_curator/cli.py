@@ -17,6 +17,7 @@ from protein_ligand_curator.sequence_search import run_mmseqs
 
 
 def main():
+    """Run the complete command-line protein–ligand curation workflow."""
     parser = argparse.ArgumentParser(
         description="Build an experimental protein-ligand dataset."
     )
