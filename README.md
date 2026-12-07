@@ -1,95 +1,55 @@
 # Protein–Ligand Dataset Curator
 
-A Python research software project for assembling experimental protein–ligand datasets using protein sequence similarity, ChEMBL activity measurements, and molecular fingerprints.
+A Python tool for finding experimental protein–ligand measurements using **protein sequence similarity**, **ChEMBL bioactivity data**, and **ligand chemical similarity**.
 
-Developed as part of CMSE 802 at Michigan State University.
+Developed for CMSE 802 at Michigan State University. The example focuses on organic anion transporting polypeptides (OATPs), but the workflow accepts other protein sequences and reference ligands.
 
-## Scientific Motivation
+## How it works
 
-Experimental protein–ligand measurements are distributed across many proteins, assays, and chemical structures. Identifying measurements relevant to a protein of interest requires linking sequence similarity, experimental target annotations, and ligand chemical similarity.
+1. **Find related proteins:** Using an input protein sequence, search a supplied protein database and filter by sequence identity and query coverage.
+2. **Retrieve measurements:** Map qualifying UniProt accessions to exact ChEMBL `SINGLE PROTEIN` targets and retrieve experimental activity records.
+3. **Compare ligands:** Using an input ligand SMILES, calculate RDKit Morgan fingerprints and Tanimoto similarity to ligands in the experimental affinity records.
+4. **Export results:** Save activity-level CSV files and metadata.
 
-This software constructs traceable experimental datasets for downstream computational modeling. The demonstration focuses on organic anion transporting polypeptides (OATPs), but the core workflow supports user-supplied protein sequences, sequence databases, and reference ligands.
+Measurements from different assays and endpoints remain separate rather than being combined into a single affinity value.
 
-**This repository does not train or evaluate TopoFormer.** Dataset curation is its primary purpose; predictive models are potential downstream applications.
+## Quick start: offline demonstration
 
-## Scientific Workflow
+The easiest way to explore the project is with the included Jupyter notebook. It uses bundled examples and **does not need MMseqs2, HPCC access, or live ChEMBL requests**.
 
-The curator integrates three types of information:
-
-1. **Protein sequence similarity:** Search a supplied protein FASTA database with MMseqs2 and filter alignments by sequence identity and query coverage.
-2. **Experimental interaction data:** Map qualifying UniProt accessions to ChEMBL targets and retrieve experimental activity records.
-3. **Ligand chemical similarity:** Calculate RDKit Morgan fingerprints and Tanimoto similarity relative to a reference ligand.
-
-The pipeline exports activity-level CSV datasets, scientific figures, and provenance metadata. Only exact-accession ChEMBL `SINGLE PROTEIN` targets are included by default; protein-family targets are excluded. Each ChEMBL activity retains its activity identifier. Assays, endpoints, and units are preserved rather than automatically merged.
-
-## Installation
-
-### Requirements
-
-- Python 3.11 or 3.12
-- Conda or Miniforge (recommended)
-- Git and Make for the documented development commands
-- MMseqs2 for live sequence searches
-- Internet access for live ChEMBL retrieval
-
-Clone the repository:
+Clone the repository and create the environment:
 
 ```bash
 git clone https://github.com/lrg12345/TopoFormer-Membrane-Training.git
 cd TopoFormer-Membrane-Training
-```
-
-Create and activate the environment:
-
-```bash
 conda env create --prefix ./.envs -f environment.yml
 conda activate ./.envs
 python -m pip install -e . --no-deps
 ```
 
-MMseqs2 must be available on `PATH` to run the live CLI. On MSU HPCC, use the tested module:
-
-```bash
-module load MMseqs2/18-8cc5c-gompi-2025b
-command -v mmseqs
-```
-
-The offline reviewer demonstration does not require MMseqs2 or HPCC access.
-
-Verify the installation:
-
-```bash
-make help
-make check
-```
-
-The validated development environment passes 25 offline automated tests.
-
-## Offline Reviewer Demonstration
-
-The repository includes a small, frozen example for reviewers who do not have access to HPCC or the live ChEMBL API.
-
-| File | Description |
-| --- | --- |
-| `examples/reviewer_alignments.tsv` | Alignments for three selected human OATP proteins |
-| `examples/reviewer_activities.csv` | 80 sampled ChEMBL activity records |
-| `notebooks/protein_ligand_curation.ipynb` | Guided scientific analysis notebook |
-
-The activity fixture includes 40 OATP1B1 and 40 OATP1B3 measurements, spanning 77 distinct ChEMBL molecule identifiers; 79 records have calculable Tanimoto similarity scores. OATP2B1 is represented in the alignment fixture but fails the default identity threshold.
-
-**The reviewer fixture is a demonstration sample, not a representative sample of ChEMBL.**
-
-Open the notebook:
+Launch the notebook:
 
 ```bash
 jupyter lab notebooks/protein_ligand_curation.ipynb
 ```
 
-Alternatively, run `make notebook` to execute it. By default, the notebook uses bundled inputs. Set `USE_FULL_DATASET = True` in the notebook to analyze a previously generated local full dataset.
+Or run it non-interactively from the repository root:
 
-## Live End-to-End Workflow
+```bash
+make notebook
+```
 
-The CLI searches a supplied FASTA database, maps UniProt accessions to ChEMBL targets, retrieves activities, computes ligand similarities, and creates figures.
+The example includes three OATP protein alignments and 80 sampled ChEMBL activity records. The notebook illustrates protein selection, activity summaries, and ligand similarity plots. **These small fixtures demonstrate the analysis; they are not a full representative sample of ChEMBL.**
+
+## Live data-curation workflow
+
+The complete CLI also requires **MMseqs2** on your `PATH` and an internet connection to ChEMBL. On MSU HPCC, load the tested module with:
+
+```bash
+module load MMseqs2/18-8cc5c-gompi-2025b
+```
+
+Run the OATP demonstration:
 
 ```bash
 python -m protein_ligand_curator.cli \
@@ -98,138 +58,52 @@ python -m protein_ligand_curator.cli \
   --output-dir outputs/cli_demo
 ```
 
-Default protein filtering uses **50% minimum sequence identity** and **70% minimum query coverage**. The demonstrated three-protein search yielded:
+The defaults require **at least 50% sequence identity** and **70% query coverage**, with atorvastatin as the reference ligand. The supplied database contains just three selected OATPs, **not all of UniProtKB**.
 
-| Protein | UniProt accession | Sequence identity | Selected |
-| --- | --- | ---: | --- |
-| OATP1B1 | Q9Y6L6 | 100.0% | Yes |
-| OATP1B3 | Q9NPD5 | 79.8% | Yes |
-| OATP2B1 | O94956 | 32.2% | No |
-
-This is a demonstration against a supplied three-protein FASTA file, **not an exhaustive UniProtKB search**. Input FASTA identifiers must be suitable for mapping UniProt accessions to ChEMBL.
-
-Customize the protein thresholds and reference ligand:
+To choose another ligand or search threshold, use options such as:
 
 ```bash
 python -m protein_ligand_curator.cli \
   --query-fasta examples/query.fasta \
   --database-fasta examples/real_oatp_proteins.fasta \
-  --min-identity 0.40 \
-  --min-coverage 0.80 \
-  --threads 4 \
+  --min-identity 0.4 \
   --reference-smiles CCO \
   --reference-label ethanol \
   --output-dir outputs/ethanol_demo
 ```
 
-The default reference ligand is neutral atorvastatin (`CHEMBL1487`). `--reference-label` controls figure labeling, not the fingerprint calculation.
+See `python -m protein_ligand_curator.cli --help` for all options.
 
-## Output Files
+## Outputs
 
-A successful live run writes the following to the chosen output directory:
-
-| File | Description |
+| File | Contents |
 | --- | --- |
-| `alignments.tsv` | MMseqs2 protein alignment results |
-| `activities.csv` | Curated ChEMBL activity records with protein-alignment metadata |
-| `activities_with_similarity.csv` | Activity records enriched with Tanimoto similarity |
-| `protein_identity.png` | Protein sequence identity comparison |
-| `ligand_similarity.png` | Similarity distribution for unique ChEMBL molecule identifiers |
-| `run_metadata.json` | Input checksums, settings, software versions, and metadata timestamp |
+| `alignments.tsv` | MMseqs2 sequence alignments |
+| `activities.csv` | ChEMBL activity records with protein metadata |
+| `activities_with_similarity.csv` | Activity records with Tanimoto similarity |
+| `protein_identity.png` | Protein identity comparison |
+| `ligand_similarity.png` | Similarity histogram of distinct ChEMBL molecule IDs |
+| `run_metadata.json` | Input checksums, parameters, and software versions |
 
-The enriched dataset preserves the original activity records and adds `tanimoto_similarity`. Generated files under `outputs/` are excluded from Git.
+In the validated OATP live demonstration, the workflow collected **5,268 activity records** covering **2,277 distinct ChEMBL molecule identifiers**; **5,232 records** had calculable Tanimoto similarities. These counts may change when ChEMBL updates its data.
 
-### Validated OATP demonstration
+Generated outputs are kept under `outputs/` and are excluded from Git. The notebook defaults to bundled examples; its `USE_FULL_DATASET` option reads previously generated local files from `outputs/cli_demo/`.
 
-| Metric | Result |
-| --- | ---: |
-| Experimental activity records | 5,268 |
-| OATP1B1 records | 2,717 |
-| OATP1B3 records | 2,551 |
-| Distinct ChEMBL molecule identifiers | 2,277 |
-| Activity records with valid similarity scores | 5,232 |
-| Distinct molecules included in the similarity histogram | 2,259 |
+## Testing and documentation
 
-All 5,268 activity IDs were unique; similarity enrichment preserved the original activity count. Live ChEMBL results may change over time.
-
-## Chemical Similarity
-
-RDKit computes Morgan bit-vector fingerprints with **radius 2** and **2,048 bits** by default. Tanimoto similarity ranges from 0 to 1; a value of 1 means identical generated fingerprints, which does not necessarily imply identical chemical representations in every respect.
-
-The current implementation does not automatically remove salts or standardize supplied SMILES. Fingerprint chirality is not encoded by default. Missing or invalid ligand SMILES yield missing similarity scores rather than deleted activity records. Repeated structures are cached, and the histogram counts each distinct ChEMBL molecule identifier once.
-
-## Data Provenance
-
-The live CLI writes `run_metadata.json`, including the metadata creation timestamp (UTC), query and database FASTA paths and SHA-256 checksums, reference SMILES, identity and coverage thresholds, thread count, activity count, and relevant software versions.
-
-ChEMBL is accessed through the live REST API rather than a pinned release. This metadata improves traceability but **does not guarantee that a subsequent API run will retrieve identical records**. A versioned ChEMBL snapshot is a future improvement.
-
-## Testing and Development
-
-Run the offline checks:
+From the activated environment:
 
 ```bash
-make check
+make check     # Ruff and offline automated tests
+make notebook  # Execute the bundled notebook
+make docs      # Generate local pdoc API documentation
 ```
 
-The current suite contains 25 tests across the following modules:
+The current suite has **25 offline tests**. GitHub Actions is configured to test the package and publish API documentation. See [`guides/github-pages.md`](guides/github-pages.md) for documentation setup and [`paper/paper.md`](paper/paper.md) for the scientific rationale and project reflections.
 
-| Module | Scope |
-| --- | --- |
-| `test_sequence_search.py` | Alignment parsing and sequence filtering |
-| `test_chembl.py` | API pagination, target mapping, and retrieval limits |
-| `test_chemistry.py` | SMILES parsing and molecular similarity |
-| `test_dataset.py` | Dataset construction and record preservation |
+## Notes and Limitations
 
-ChEMBL API tests use simulated HTTP responses and do not require an internet connection.
-
-Other commands:
-
-```bash
-make help       # Show available commands
-make lint       # Run Ruff checks
-make format     # Format package and tests
-make test       # Run pytest
-make notebook   # Execute offline reviewer notebook
-make demo       # Run live OATP demonstration
-make docs       # Generate pdoc API documentation
-```
-
-The live demo requires MMseqs2 and network access. GitHub Actions workflows are configured for CI and documentation publication; hosted workflow success should be verified after pushing the branch.
-
-## Scientific Assumptions and Limitations
-
-- **Sequence search:** The example FASTA contains only three selected proteins. A comprehensive UniProtKB download/indexing workflow has not been implemented. MMseqs2 search settings may limit reported candidates.
-- **ChEMBL measurements:** Only exact-accession `SINGLE PROTEIN` targets are selected. Assays, endpoints, units, and experimental conditions may differ; no automatic binary inhibition or interaction labels are assigned.
-- **Chemical similarity:** Results depend on fingerprint choices and chemical representations. Structural similarity does not establish equivalent biological activity.
-- **Reproducibility:** The reviewer analysis is bundled and offline, but live retrieval depends on a changing ChEMBL API and user-supplied sequence data.
-
-**The resulting dataset is a curation resource, not an automatically validated machine-learning training set.**
-
-## Repository Structure
-
-```text
-protein_ligand_curator/  # Python package and CLI
-  uniprot.py
-  sequence_search.py
-  chembl.py
-  chemistry.py
-  dataset.py
-  plots.py
-  provenance.py
-  cli.py
-tests/                  # Offline automated tests
-notebooks/              # Reviewer analysis notebook
-examples/               # FASTA files and reviewer fixtures
-paper/                  # Course/project materials
-environment.yml         # Conda dependencies
-pyproject.toml          # Python package configuration
-makefile                # Development commands
-README.md               # This guide
-```
-
-## Project Status and Future Development
-
-The repository provides a working installable Python package, configurable end-to-end CLI, automated target mapping and activity retrieval, molecular similarity calculations, dataset exports, figures, provenance metadata, and offline reviewer notebook.
-
-Future priorities include comprehensive UniProtKB searching, versioned ChEMBL snapshots, resumable API retrieval, expanded provenance, and configurable chemical standardization.
+- Protein search covers only the **FASTA database supplied by the user**; a complete UniProtKB search workflow is not yet included.
+- ChEMBL records can have different assay conditions, endpoints, and units. Activity counts are **not** counts of confirmed inhibitors or unique compounds.
+- The default molecular similarity measure uses radius-2, 2,048-bit Morgan fingerprints.
+- Live ChEMBL queries are **not pinned to a database release**. Input checksums and run metadata improve traceability, but exact reconstruction requires frozen source data.
