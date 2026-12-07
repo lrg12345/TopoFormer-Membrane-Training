@@ -13,33 +13,78 @@ Developed for CMSE 802 at Michigan State University. The example focuses on orga
 
 Measurements from different assays and endpoints remain separate rather than being combined into a single affinity value.
 
-## Quick start: offline demonstration
 
-The easiest way to explore the project is with the included Jupyter notebook. It uses bundled examples and **does not need MMseqs2, HPCC access, or live ChEMBL requests**.
+## Quick Start
 
-Clone the repository and create the environment:
+Get started with the Protein–Ligand Dataset Curator in four steps. The included demonstration works on a standard computer without HPC access, a GPU, MMseqs2, or live ChEMBL queries.
+
+### 1. Install prerequisites
+
+Install the following tools if you do not already have them:
+
+- [Git](https://git-scm.com/downloads)
+- [Miniforge](https://github.com/conda-forge/miniforge) (Conda environment manager)
+
+Python and the required scientific packages will be installed automatically through Conda.
+
+**Platform compatibility:** The instructions below have been validated on Linux. macOS users can follow the same general procedure, although macOS has not yet been independently tested. Windows users are encouraged to use WSL2.
+
+### 2. Clone and install
+
+Open a terminal (or a WSL2 terminal on Windows) and run:
 
 ```bash
 git clone https://github.com/lrg12345/TopoFormer-Membrane-Training.git
 cd TopoFormer-Membrane-Training
-conda env create --prefix ./.envs -f environment.yml
-conda activate ./.envs
+
+conda env create -f environment.yml
+conda activate protein-ligand-curator
 python -m pip install -e . --no-deps
 ```
 
-Launch the notebook:
+This creates an isolated Python environment and installs the curator package with its dependencies.
+
+### 3. Verify the installation
+
+Run the automated tests:
+
+```bash
+python -m pytest -q
+```
+
+Expected result:
+
+```text
+25 passed
+```
+
+### 4. Run the demonstration notebook
+
+Launch JupyterLab:
 
 ```bash
 jupyter lab notebooks/protein_ligand_curation.ipynb
 ```
 
-Or run it non-interactively from the repository root:
+In JupyterLab, select **Run → Run All Cells**.
 
-```bash
-make notebook
-```
+The notebook demonstrates:
 
-The example includes three OATP protein alignments and 80 sampled ChEMBL activity records. The notebook illustrates protein selection, activity summaries, and ligand similarity plots. **These small fixtures demonstrate the analysis; they are not a full representative sample of ChEMBL.**
+- Identifying related proteins using sequence similarity.
+- Filtering proteins by sequence identity and coverage.
+- Summarizing experimental ChEMBL activity measurements.
+- Visualizing ligand chemical similarity using RDKit.
+- Interpreting the resulting dataset and its limitations.
+
+The example uses included OATP data and does **not** require internet access during notebook execution.
+
+### Next steps
+
+Once the demonstration works, you can generate your own datasets using the command-line interface.
+
+The full workflow requires [MMseqs2](https://github.com/soedinglab/MMseqs2), internet access to ChEMBL, and a protein FASTA database to search.
+
+See the **Live Workflow** section below for instructions on running the curator with your own protein sequences and reference ligands.
 
 ## Live data-curation workflow
 
