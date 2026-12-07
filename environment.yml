@@ -3,7 +3,7 @@
 # - Used by: `make init` and GitHub Actions setup.
 # - Adds: One-file setup for a complete and reproducible starter toolchain.
 # - Learn more: https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html
-name: topoformer-membrane
+name: protein-ligand-curator
 channels:
   - conda-forge
   - defaults
@@ -11,7 +11,10 @@ dependencies:
   - python>=3.11,<3.13  # Core runtime (required)
   - pip  # Core package installer (required)
   - pytest  # Optional: unit testing tool
-  - pandas  # Data analysis for TopoFormer prediction summaries
+  - pandas
+  - matplotlib
+  - requests
+  - rdkit
   - pytest-cov  # Optional: test coverage reporting
   - black  # Optional: automatic code formatting
   - ruff  # Optional: linting and style checks

@@ -8,14 +8,20 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "topoformer_membrane"
+name = "protein-ligand-curator"
 version = "0.1.0"
-description = "Starter package for research software projects"
+description = "Curate experimental protein-ligand datasets using UniProt, MMseqs2, ChEMBL, and RDKit"
 readme = "README.md"
 requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "rdkit>=2024.3",
+]
 
 [tool.setuptools.packages.find]
-include = ["topoformer_membrane*"]
+include = ["protein_ligand_curator*"]
 
 [tool.black]
 line-length = 88
@@ -41,4 +47,4 @@ no_implicit_optional = true
 
 [tool.pytest.ini_options]
 addopts = "-ra"
-testpaths = ["topoformer_membrane/tests"]
+testpaths = ["tests"]

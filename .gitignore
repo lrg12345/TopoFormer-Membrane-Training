@@ -140,3 +140,7 @@ dmypy.json
 
 # Locally generated reproducibility output
 /results/1b3_reproduced_summary.csv
+
+# Generated protein-ligand datasets and database caches
+/outputs/
+/data/
