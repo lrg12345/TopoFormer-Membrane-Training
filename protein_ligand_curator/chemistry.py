@@ -16,7 +16,24 @@ DEFAULT_LIGAND_SMILES = (
 
 
 def parse_smiles(smiles: str | None):
-    """Parse a SMILES string, returning None if missing or invalid."""
+    """Parse a SMILES string into an RDKit molecule.
+
+    Parameters
+    ----------
+    smiles:
+        Molecular structure represented as SMILES. May be None.
+
+    Returns
+    -------
+    rdkit.Chem.Mol or None
+        Parsed molecule, or None for an empty, missing, or invalid
+        SMILES string.
+
+    Notes
+    -----
+    RDKit performs its normal parsing and sanitization. This
+    function does not remove salts or standardize structures.
+    """
     if not isinstance(smiles, str) or not smiles.strip():
         return None
 
@@ -47,11 +64,37 @@ def tanimoto_similarity(
 ) -> float | None:
     """Calculate Morgan fingerprint Tanimoto similarity.
 
-    Both molecules retain their supplied chemical components and
-    stereochemical representations. No salt stripping is performed.
+    Computes fingerprint similarity between a reference molecule
+    and a ligand using RDKit. Similarities range from 0 to 1.
 
-    Invalid ligand structures return None.
-    Invalid reference structures raise ValueError.
+    Parameters
+    ----------
+    reference_smiles:
+        Valid SMILES representation of the reference molecule.
+    ligand_smiles:
+        Ligand SMILES. May be missing or invalid.
+    radius:
+        Morgan fingerprint radius (default 2).
+    fp_size:
+        Fingerprint bit-vector length (default 2048).
+
+    Returns
+    -------
+    float or None
+        Tanimoto similarity between 0 and 1, or None when the
+        ligand structure cannot be parsed.
+
+    Raises
+    ------
+    ValueError
+        If the reference SMILES is invalid, the radius is negative,
+        or the fingerprint size is less than 1.
+
+    Notes
+    -----
+    Structures are used as supplied, without salt stripping or
+    molecular standardization. Fingerprint similarity measures
+    structural resemblance, not biological activity.
     """
     if radius < 0:
         raise ValueError("Fingerprint radius must be nonnegative.")

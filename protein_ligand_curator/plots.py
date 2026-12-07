@@ -13,7 +13,31 @@ def plot_protein_identity(
     output_path,
     min_identity=0.50,
 ):
-    """Plot sequence identity for proteins in the search results."""
+    """Save a horizontal bar chart of protein sequence identities.
+
+    All alignment hits are displayed in descending order of
+    sequence identity. A dashed line marks the selected identity
+    threshold; this function does not filter out lower-scoring hits.
+
+    Parameters
+    ----------
+    alignment_path:
+        Path to the MMseqs2 alignment TSV.
+    output_path:
+        Destination image path. Parent directories are created.
+    min_identity:
+        Identity threshold to display as a fraction from 0 to 1.
+
+    Returns
+    -------
+    None
+        Saves the figure to disk without returning a value.
+
+    Raises
+    ------
+    ValueError
+        If the alignment file contains no protein hits.
+    """
     hits = sorted(
         load_alignments(alignment_path),
         key=lambda hit: hit.identity,
@@ -53,7 +77,32 @@ def plot_ligand_similarity(
     output_path,
     reference_label="atorvastatin",
 ):
-    """Plot Tanimoto scores across distinct ChEMBL molecules."""
+    """Save a histogram of ligand similarities to a reference.
+
+    Reads an activity CSV containing molecule identifiers and
+    Tanimoto similarities. Rows missing either value are excluded,
+    and only the first occurrence of each molecule identifier
+    contributes to the histogram.
+
+    Parameters
+    ----------
+    input_path:
+        CSV containing molecule_chembl_id and tanimoto_similarity.
+    output_path:
+        Destination image path. Parent directories are created.
+    reference_label:
+        Reference ligand name displayed in the figure title.
+
+    Returns
+    -------
+    int
+        Number of distinct molecules included in the histogram.
+
+    Raises
+    ------
+    ValueError
+        If either required CSV column is missing.
+    """
     df = pd.read_csv(input_path)
 
     required = {"molecule_chembl_id", "tanimoto_similarity"}

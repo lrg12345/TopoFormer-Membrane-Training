@@ -10,7 +10,23 @@ from rdkit import rdBase
 
 
 def sha256_file(path):
-    """Calculate the SHA-256 checksum of an input file."""
+    """Calculate a file checksum for provenance tracking.
+
+    Parameters
+    ----------
+    path:
+        Path to the file to hash.
+
+    Returns
+    -------
+    str
+        SHA-256 checksum as a hexadecimal string.
+
+    Notes
+    -----
+    Files are read in chunks to avoid loading them entirely
+    into memory.
+    """
     digest = hashlib.sha256()
     with Path(path).open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -28,7 +44,41 @@ def write_run_metadata(
     threads,
     activity_count,
 ):
-    """Write reproducibility metadata for a completed CLI run."""
+    """Save input provenance and software metadata as JSON.
+
+    Records input FASTA paths and SHA-256 checksums, reference
+    ligand SMILES, sequence-selection thresholds, thread count,
+    activity count, software versions, and data-source information.
+
+    Parameters
+    ----------
+    output_path:
+        Destination JSON path. Parent directories are created.
+    query_fasta:
+        FASTA file containing the query protein.
+    database_fasta:
+        Protein FASTA database used for sequence searching.
+    reference_smiles:
+        SMILES representation of the reference ligand.
+    min_identity:
+        Minimum sequence identity as a fraction from 0 to 1.
+    min_coverage:
+        Minimum query coverage as a fraction from 0 to 1.
+    threads:
+        Number of MMseqs2 CPU threads requested.
+    activity_count:
+        Number of experimental activity records exported.
+
+    Returns
+    -------
+    dict
+        Metadata dictionary written to the JSON file.
+
+    Notes
+    -----
+    The metadata records that ChEMBL data were retrieved through
+    the live API. It does not pin a specific ChEMBL release.
+    """
     metadata = {
         "created_utc": datetime.now(UTC).isoformat(),
         "query_fasta": {
