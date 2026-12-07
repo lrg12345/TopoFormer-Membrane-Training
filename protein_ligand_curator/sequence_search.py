@@ -26,9 +26,29 @@ class SequenceHit:
 
 
 def load_alignments(path: str | Path) -> list[SequenceHit]:
-    """Load tab-separated MMseqs2 alignments.
+    """Read MMseqs2 alignment results from a tab-separated file.
 
-    Identity and coverage values are stored as fractions from 0 to 1.
+    The input must contain the columns defined by FIELDS, in their
+    expected order, without a header row. Identity and coverage
+    are represented as fractions between 0 and 1.
+
+    Parameters
+    ----------
+    path:
+        Path to the MMseqs2 alignment TSV.
+
+    Returns
+    -------
+    list[SequenceHit]
+        Parsed alignment records in their original file order.
+
+    Raises
+    ------
+    ValueError
+        If an identity or coverage value is nonfinite or outside
+        the interval [0, 1].
+    FileNotFoundError
+        If the input file does not exist.
     """
     hits = []
 
@@ -67,7 +87,30 @@ def filter_alignments(
     min_identity: float = 0.50,
     min_query_coverage: float = 0.70,
 ) -> list[SequenceHit]:
-    """Retain alignments meeting identity and query coverage thresholds."""
+    """Filter sequence alignments by identity and query coverage.
+
+    Both thresholds are inclusive and expressed as fractions from
+    0 to 1 rather than percentages. The original hit order is preserved.
+
+    Parameters
+    ----------
+    hits:
+        SequenceHit records to evaluate.
+    min_identity:
+        Minimum sequence identity (default 0.50).
+    min_query_coverage:
+        Minimum fraction of the query sequence aligned (default 0.70).
+
+    Returns
+    -------
+    list[SequenceHit]
+        Hits meeting both thresholds.
+
+    Raises
+    ------
+    ValueError
+        If either threshold is outside the interval [0, 1].
+    """
     if not 0 <= min_identity <= 1:
         raise ValueError("min_identity must be between 0 and 1.")
 

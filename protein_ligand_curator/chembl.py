@@ -84,7 +84,36 @@ def fetch_activities(
 
 
 def find_single_protein_targets(accession: str) -> list[str]:
-    """Find exact-accession SINGLE PROTEIN targets in ChEMBL."""
+    """Find ChEMBL SINGLE PROTEIN targets for a UniProt accession.
+
+    Queries the live ChEMBL REST API, follows paginated results, and
+    requires an exact accession match in the target components.
+    Duplicate target identifiers are removed.
+
+    Parameters
+    ----------
+    accession:
+        UniProt accession to search. Leading and trailing whitespace
+        is removed, and the identifier is converted to uppercase.
+
+    Returns
+    -------
+    list[str]
+        Sorted unique ChEMBL target identifiers. Returns an empty
+        list when no matching SINGLE PROTEIN targets are found.
+
+    Raises
+    ------
+    ValueError
+        If the supplied accession is empty.
+    requests.RequestException
+        If a network request or HTTP response fails.
+
+    Notes
+    -----
+    Requires internet access. Results reflect the current ChEMBL
+    database and are not tied to a pinned release.
+    """
     accession = accession.strip().upper()
     if not accession:
         raise ValueError("UniProt accession cannot be empty.")
