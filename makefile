@@ -1,67 +1,44 @@
-# CMSE Project Commands
-#
-# Run:
-#     make help
-#
-# after activating your environment.
+# Protein-Ligand Dataset Curator
+# Run commands from the repository root.
 
-PACKAGE = topoformer_membrane
+PACKAGE = protein_ligand_curator
+
+.PHONY: help install lint format test check notebook demo docs clean
 
 help:
-	@echo ""
-	@echo "Available commands:"
-	@echo ""
-	@echo "  make init       Create/update environment"
-	@echo "  make lint       Check code with Ruff"
-	@echo "  make format     Format code with Ruff"
-	@echo "  make test       Run tests"
-	@echo "  make validate   Run reference workflow validation"
-	@echo "  make run-example Run the included OATP1B3 example"
-	@echo "  make reproduce   Run and verify the complete example workflow"
-	@echo "  make type       Run MyPy"
-	@echo "  make docs       Build documentation"
-	@echo "  make check      Run lint and tests"
-	@echo "  make clean      Remove generated files"
-	@echo ""
+	@echo "Protein-Ligand Dataset Curator"
+	@echo "  make install   Install package in editable mode"
+	@echo "  make lint      Run Ruff checks"
+	@echo "  make format    Format package and tests"
+	@echo "  make test      Run offline tests"
+	@echo "  make check     Run lint and tests"
+	@echo "  make notebook  Execute the reviewer notebook"
+	@echo "  make demo      Run live OATP demonstration (requires MMseqs2)"
+	@echo "  make docs      Generate API documentation"
+	@echo "  make clean     Remove temporary Python caches"
 
-init:
-	conda env create --prefix=./.envs -f environment.yml || \
-	conda env update --prefix=./.envs -f environment.yml --prune
+install:
+	python -m pip install -e .
 
 lint:
-	ruff check .
+	ruff check $(PACKAGE)/ tests/
 
 format:
-	ruff format .
+	ruff format $(PACKAGE)/ tests/
 
 test:
-	pytest -v
-
-run-example:
-	python -m scripts.summarize_predictions examples/1b3_example_predictions.csv results/1b3_reproduced_summary.csv
-
-reproduce: run-example
-	python -m scripts.verify_example
-
-validate:
-	pytest -v topoformer_membrane/tests/test_pytest.py::test_reference_oatp1b3_workflow
-
-type:
-	mypy $(PACKAGE)
-
-docs:
-	rm -rf docs
-	pdoc -o docs $(PACKAGE)
+	python -m pytest -q
 
 check: lint test
 
-check-full: lint type test
+notebook:
+	python -m jupyter nbconvert --to notebook --execute notebooks/protein_ligand_curation.ipynb --output /tmp/protein_ligand_curation_executed.ipynb --ExecutePreprocessor.timeout=120
+
+demo:
+	python -m $(PACKAGE).cli --query-fasta examples/query.fasta --database-fasta examples/real_oatp_proteins.fasta --output-dir outputs/cli_demo
+
+docs:
+	pdoc -o docs $(PACKAGE)
 
 clean:
-	rm -rf docs
-	rm -rf .pytest_cache
-	rm -rf .mypy_cache
-	rm -rf .ruff_cache
-	find . -type d -name __pycache__ -exec rm -rf {} +
-
-.PHONY: help init lint format test validate run-example reproduce type docs check check-full clean
+	rm -rf .pytest_cache .mypy_cache .ruff_cache
